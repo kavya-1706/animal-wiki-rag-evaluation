@@ -1,0 +1,42 @@
+[
+  {
+    "question": "What do polar bears eat?",
+    "expected_document": "Polar bear"
+  },
+  {
+    "question": "Where do giant pandas live?",
+    "expected_document": "Giant panda"
+  },
+  {
+    "question": "What is the largest animal in the world?",
+    "expected_document": "Blue whale"
+  },
+  {
+    "question": "What do giraffes eat?",
+    "expected_document": "Giraffe"
+  },
+  {
+    "question": "Where do koalas live?",
+    "expected_document": "Koala"
+  },
+  {
+    "question": "How do emperor penguins care for their eggs?",
+    "expected_document": "Emperor penguin"
+  },
+  {
+    "question": "What do cheetahs eat?",
+    "expected_document": "Cheetah"
+  },
+  {
+    "question": "Where are saltwater crocodiles found?",
+    "expected_document": "Saltwater crocodile"
+  },
+  {
+    "question": "What do red kangaroos eat?",
+    "expected_document": "Red kangaroo"
+  },
+  {
+    "question": "What do meerkats eat?",
+    "expected_document": "Meerkat"
+  }
+]
