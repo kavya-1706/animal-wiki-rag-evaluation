@@ -2,8 +2,6 @@
 
 A retrieval-augmented generation (RAG) system that answers questions about animals using 25 Wikipedia articles. The project also evaluates retrieval hit-rate and answer faithfulness.
 
-## Overview
-
 The system retrieves relevant information from Wikipedia articles and provides it to a language model to generate an answer.
 
 The project has two main parts:
@@ -11,9 +9,9 @@ The project has two main parts:
 1. **RAG pipeline:** Collect documents, split them into chunks, create embeddings, retrieve relevant chunks and generate an answer.
 2. **Evaluation:** Measure document-level retrieval hit-rate and assess whether generated answers are supported by the retrieved context.
 
-## Workflow
+## Flow-
 
-### Data preparation
+### Data collection-
 
 1. Collect 25 animal articles using the Wikipedia API.
 2. Save the article text and source details in JSON format.
@@ -21,10 +19,10 @@ The project has two main parts:
 4. Create embeddings for the chunks.
 5. Store the chunks and their embeddings in a local Chroma database.
 
-### Question answering
+### Question answering-
 
 1. Convert the user's question into an embedding.
-2. Retrieve the top 3 most similar chunks from Chroma.
+2. Retrieve the top 3 most similar chunks from Chroma DB.
 3. Send the question and retrieved chunks to the language model.
 4. Generate an answer using the retrieved context.
 
@@ -35,7 +33,7 @@ The project has two main parts:
 - **LangChain text splitters** — splits articles into chunks.
 - **Sentence Transformers** — creates embeddings using `all-MiniLM-L6-v2`.
 - **ChromaDB** — stores and retrieves chunks and embeddings.
-- **Ollama** — runs the models locally.
+- **Ollama** — runs the LLM models locally.
 - **Gemma 3 1B** — generates answers.
 - **Qwen 2.5 7B** — acts as an LLM judge for faithfulness.
 
@@ -59,11 +57,9 @@ The project has two main parts:
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/animal-wiki-rag-evaluation.git
+git clone https://github.com/kavya-1706/animal-wiki-rag-evaluation.git
 cd animal-wiki-rag-evaluation
 ```
-
-Replace `YOUR_USERNAME` with the GitHub username that owns the repository.
 
 ### 2. Install Python dependencies
 
