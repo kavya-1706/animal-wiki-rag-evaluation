@@ -1,86 +1,90 @@
 # Animal Wiki RAG Evaluation
 
-A retrieval-augmented generation (RAG) system that answers questions about animals using 25 Wikipedia articles. The project also evaluates retrieval hit-rate and answer faithfulness.
+A retrieval-augmented question-answering system built using 25 Wikipedia articles about animals. The project evaluates document-level retrieval hit-rate and answer faithfulness, and compares two answer-generation prompts.
 
-The system retrieves relevant information from Wikipedia articles and provides it to a language model to generate an answer.
+## Results
 
-The project has two main parts:
+The following are saved results from a test set with 10 questions. The two Qwen evaluations used different answer-generation prompts. The reported faithfulness scores are **raw LLM-judge estimates**, not verified accuracy.
 
-1. **RAG pipeline:** Collect documents, split them into chunks, create embeddings, retrieve relevant chunks and generate an answer.
-2. **Evaluation:** Measure document-level retrieval hit-rate and assess whether generated answers are supported by the retrieved context.
+| Evaluation | Result | Details |
+|---|---:|---|
+| Document-level hit-rate@3 | 90% | 9 of 10 questions had a chunk from the expected document in the top three. |
+| Original prompt: Qwen-judged average faithfulness | 80% | 10 of 10 answers scored. |
+| Updated prompt: Qwen-judged average faithfulness | 85% | 10 of 10 answers scored. |
+
+The retriever was unchanged for the prompt comparison. A separate initial experiment using Gemma as both generator and judge produced a raw 95.56% score (`faithfulness_judged.csv`); its judge made errors and its score is not directly comparable as a prompt-only experiment because the judge differs.
+
+**Known judge errors:** In the updated run, Qwen marked the claims that polar bears eat walruses and penguin parents take turns caring for the chick as unsupported, although the retrieved contexts explicitly contain those statements. Consequently, the raw 80% and 85% scores should not be interpreted as verified improvement. The test set is small and most questions name the animal.
 
 ## Flow-
 
-### Data collection-
+### 1. Prepare the data for RAG
 
-1. Collect 25 animal articles using the Wikipedia API.
-2. Save the article text and source details in JSON format.
-3. Split each article into smaller chunks.
-4. Create embeddings for the chunks.
-5. Store the chunks and their embeddings in a local Chroma database.
+1. `collect_data.py` retrieves 25 article extracts through the Wikipedia API and saves the text, title, URL, revision ID and timestamp in `wiki_animals.json`.
+2. `inspect_data.py` prints the document count and text lengths for a basic data check.
+3. `chunk_data.py` uses LangChain's `RecursiveCharacterTextSplitter` to split the articles into chunks of up to 1000 characters, with an overlap of 200 characters. It saves the text and source metadata in `animal_chunks.json`.
+4. `create_database.py` uses the Sentence Transformers model `all-MiniLM-L6-v2` to create chunk embeddings. It stores the vectors, text and metadata in a local persistent Chroma database using cosine distance.
 
-### Question answering-
+The saved dataset contains **25 documents and 1741 chunks**. Chunk IDs and metadata link each chunk back to its source article.
 
-1. Convert the user's question into an embedding.
-2. Retrieve the top 3 most similar chunks from Chroma DB.
-3. Send the question and retrieved chunks to the language model.
-4. Generate an answer using the retrieved context.
+### 2. Answer a question
 
-## Tools and technologies
+1. `rag.py` converts the user's question into an embedding.
+2. Chroma retrieves the **top three chunks** closest to the question.
+3. The script combines the question, retrieved chunks and instructions into a prompt.
+4. The local `gemma3:1b` model, served through Ollama, generates an answer. The script prints the answer and the retrieved source URLs.
 
-- **Python** — connects the components and runs the evaluation.
-- **Wikipedia API** — collects animal articles.
-- **LangChain text splitters** — splits articles into chunks.
-- **Sentence Transformers** — creates embeddings using `all-MiniLM-L6-v2`.
-- **ChromaDB** — stores and retrieves chunks and embeddings.
-- **Ollama** — runs the LLM models locally.
-- **Gemma 3 1B** — generates answers.
-- **Qwen 2.5 7B** — acts as an LLM judge for faithfulness.
+The displayed sources are the sources of the retrieved chunks. 
 
-## Project files
+### 3. Evaluate the system
 
-| File | Purpose |
-|---|---|
-| `collect_data.py` | Collects Wikipedia article text and source details. |
-| `inspect_data.py` | Checks the number and length of collected documents. |
-| `chunk_data.py` | Splits documents into chunks and saves them. |
-| `create_database.py` | Creates embeddings and stores them in Chroma. |
-| `test_retrieval.py` | Tests retrieval for a sample question. |
-| `rag.py` | Retrieves context and generates an answer. |
-| `test_questions.json` | Contains test questions and expected document titles. |
-| `evaluate_retrieval.py` | Calculates document-level hit-rate@3. |
-| `evaluate_faithfulness.py` | Generates answers and saves them with retrieved context. |
-| `judge_faithfulness.py` | Uses an LLM judge to score answer faithfulness. |
+`test_questions.json` has a list of questions and its expected Wikipedia article title.
+
+- **Retrieval:** `evaluate_retrieval.py` checks whether at least one of the top three chunks comes from the expected document for each question in `test_questions.json`.
+
+- **Faithfulness:** `evaluate_faithfulness.py` saves each generated answer with the exact context supplied to Gemma.
+`judge_faithfulness.py` asks the local `qwen2.5:7b` model to identify answer claims and judge whether each is supported by that context.
+
+## Tools
+
+- Python, Requests and the Wikipedia API for collection
+- LangChain text splitters for chunking
+- Sentence Transformers (`all-MiniLM-L6-v2`) for embeddings
+- ChromaDB for local vector storage and retrieval
+- Ollama with Gemma 3 1B for generation and Qwen 2.5 7B for judging
 
 ## Setup
 
-### 1. Clone the repository
+1. Clone the repository and enter the project directory:
+
+   ```bash
+   git clone https://github.com/kavya-1706/animal-wiki-rag-evaluation.git
+   cd animal-wiki-rag-evaluation
+   ```
+
+2. Install the Python packages in your Python environment:
+
+   ```bash
+   python -m pip install requests langchain-text-splitters sentence-transformers chromadb ollama
+   ```
+
+3. Install and start [Ollama](https://ollama.com/), then download the models:
+
+   ```bash
+   ollama pull gemma3:1b
+   ollama pull qwen2.5:7b
+   ```
+
+## Run the pipeline
+
+The repository contains `wiki_animals.json` and `animal_chunks.json`. To build the local Chroma database from the saved chunks and ask a question:
 
 ```bash
-git clone https://github.com/kavya-1706/animal-wiki-rag-evaluation.git
-cd animal-wiki-rag-evaluation
+python create_database.py
+python rag.py
 ```
 
-### 2. Install Python dependencies
-
-```bash
-pip install requests langchain-text-splitters sentence-transformers chromadb ollama
-```
-
-### 3. Set up Ollama models
-
-Install and start [Ollama](https://ollama.com/), then download the models:
-
-```bash
-ollama pull gemma3:1b
-ollama pull qwen2.5:7b
-```
-
-The embedding model is downloaded when the scripts first load it. The first run may therefore take longer.
-
-## Run the project
-
-Run these commands from the project folder:
+To rebuild the data and chunks from the Wikipedia API instead:
 
 ```bash
 python collect_data.py
@@ -89,105 +93,75 @@ python chunk_data.py
 python create_database.py
 ```
 
-To test retrieval:
+**Recollecting overwrites `wiki_animals.json`, and rechunking overwrites `animal_chunks.json`.** 
+
+Wikipedia content can change. A new collection may not match the saved evaluation results. 
+
+The database script uses upsert, so if the source data or chunking changes, delete the old collection before indexing so old chunks are not retained.
+
+To test a sample retrieval:
 
 ```bash
 python test_retrieval.py
 ```
 
-To ask a question:
+## Run the evaluation
 
-```bash
-python rag.py
-```
-
-Example:
-
-```text
-Ask a question about animals: What do pandas eat?
-```
-
-The script prints an answer and the sources of the retrieved chunks.
-
-## Evaluation
+The saved test set contains **10 questions**, each with one expected document title.
 
 ### Retrieval hit-rate@3
-
-For each test question, the system retrieves the top 3 chunks and checks whether at least one chunk comes from the expected document.
-
-```text
-Hit-rate@3 = Number of questions with a hit / Total questions
-```
-
-Run:
 
 ```bash
 python evaluate_retrieval.py
 ```
 
-This is a **document-level** measure: it checks the source title, but does not guarantee that the retrieved chunk contains the answer.
+For each question, this checks whether an expected title occurs among the source titles of the top three retrieved chunks:
+
+```text
+Document-level hit-rate@3 = questions with a hit/total questions
+```
+
+This is a document-level check: a chunk from the expected document might still lack the answer. A relevant alternative document can also be counted as a miss if it is not the single labelled expected title.
 
 ### Answer faithfulness
 
-Faithfulness measures whether claims in a generated answer are supported by the retrieved context.
-
-```text
-Faithfulness = Supported claims / Total claims in the answer
-```
-
-The project uses Qwen 2.5 7B as an **LLM judge**. It identifies claims in each answer and checks them against the retrieved chunks.
-
-To generate answers and context:
-
 ```bash
 python evaluate_faithfulness.py
-```
-
-To judge them:
-
-```bash
 python judge_faithfulness.py
 ```
 
-Check the input and output filenames at the top of the scripts before running. Output CSV files may be overwritten if they already exist.
+The first script saves each question, answer and retrieved context. The second asks Qwen to decompose the answer into claims and label each as supported or unsupported by that context:
 
-The reported average is the **mean of the per-answer scores** for successfully scored answers. Answers with no claims or invalid judge output are excluded and should be reported separately.
+```text
+Per-answer faithfulness = supported claims / total claims
+Average faithfulness = mean of the scores for successfully scored answers
+```
 
-## Baseline results
+The average is a **per-answer (macro) average**. Rows with no factual claims or invalid judge output are excluded, report their counts separately. An answer can be faithful to the retrieved context while still being incorrect or incomplete.
 
-The initial evaluation used **10 test questions**:
+**These commands overwrite output files.** In the current scripts, the output of `evaluate_faithfulness.py` and the input of `judge_faithfulness.py` are `faithfulness_review_promptchanged.csv`; the judge writes `faithfulness_judged_qwen_promptchanged.csv`. Copy existing results or change the paths before rerunning to preserve an experiment.
 
-| Metric | Baseline result |
-|---|---:|
-| Document-level hit-rate@3 | **90%** (9/10 questions) |
-| Average faithfulness, judged by Qwen 2.5 7B | **80%** (10/10 answers scored) |
+## Observed failures and limitations
 
-These results describe this small test set. They are not a measure of performance on every possible question.
+- **Retrieval:** For “What is the largest animal in the world?”, the expected Blue whale article was not in the top three. Retrieved sources were Hippopotamus and African bush elephant. One retrieved chunk contained “See also” and references rather than useful evidence.
+- **Answer generation:** Both prompt runs answered that the hippopotamus was the largest animal, although the retrieved context did not support that conclusion.
+- **Prompt comparison:** For the penguin question, the original answer changed a male/female detail and discussed feeding a chick; the updated prompt produced an answer supported by the retrieved egg-incubation passage. This is one observed example, not proof of general improvement.
+- **Judge reliability:** The judge can miss evidence or label claims incorrectly. Inspect representative rows and report errors when interpreting the metric.
+- **Dataset and evaluation:** The small test set, single expected title per question, repeated chunks from the same article, and document-level hit criterion limit the conclusions. Wikipedia text and package/model versions may change on rerun.
 
-A second experiment with an updated answer-generation prompt is in progress. Its results will be added after evaluation.
+## Files
 
-## Observed limitations
+| File | Purpose |
+|---|---|
+| `collect_data.py`, `wiki_animals.json` | Collect and store the Wikipedia article extracts and source metadata. |
+| `inspect_data.py` | Print document count and lengths. |
+| `chunk_data.py`, `animal_chunks.json` | Split articles and store the resulting chunks. |
+| `create_database.py` | Embed and index chunks locally in Chroma. |
+| `test_retrieval.py`, `rag.py` | Test retrieval and run question answering. |
+| `test_questions.json`, `evaluate_retrieval.py` | Store test questions and calculate document-level hit-rate. |
+| `evaluate_faithfulness.py`, `judge_faithfulness.py` | Generate answers and context, then score with an LLM judge. |
+| `faithfulness_review*.csv`, `faithfulness_judged*.csv` | Saved answer/context records and raw judge results from the experiments. |
 
-- The test set is small, and many questions include the animal's name.
-- A document-level hit does not guarantee that the retrieved chunk contains the answer.
-- The retriever can return multiple chunks from the same article.
-- The LLM judge may make mistakes, so faithfulness scores are estimates.
-- A faithful answer is not necessarily factually correct or complete.
-- Wikipedia articles can change, so collecting the data again may produce different results.
+## Data source and reuse
 
-## Data source and attribution
-
-The source articles are from [Wikipedia](https://en.wikipedia.org/). The collection script records each article's title, URL, revision ID and timestamp.
-
-Wikipedia content has attribution and reuse requirements. Review the applicable terms before redistributing article text or derived chunks in this repository:
-
-- [Reusing Wikipedia content](https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content)
-- [Wikimedia Terms of Use](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use)
-
-## Future improvements
-
-- Add more varied questions, including questions that do not name the animal.
-- Evaluate whether retrieved **chunks**, rather than only document titles, contain the answer.
-- Improve the answer prompt and compare results.
-- Test different chunk sizes, embedding models or retrieval settings.
-- Inspect more LLM-judge decisions against the retrieved context.
+Article extracts are from [English Wikipedia](https://en.wikipedia.org/). The saved document records retain source URLs, revision IDs and timestamps; chunks retain their source URLs and revision IDs. Wikipedia content has attribution and licence requirements. Consult [Reusing Wikipedia content](https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content) and the [Wikimedia Terms of Use](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use) when using or redistributing the saved article text, chunks and evaluation excerpts.
