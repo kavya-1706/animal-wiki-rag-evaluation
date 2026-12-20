@@ -1,0 +1,11 @@
+### What failed in this project and why-
+
+- **Retrieval failure:** For the question “What is the largest animal in the world?”, the expected blue whale article was not among the top 3 retrieved results, and the retriever returned chunks from the Hippopotamus and African bush elephant articles instead. One possible reason could be that these chunks discussed large animals and were considered similar to the question. One retrieved chunk also contained references rather than actual information.
+
+- **Unsupported answer:** For the  question “What is the largest animal in the world?”, the model answered “hippopotamus,” even though the retrieved context did not support that conclusion, and it did not contain anything to mention that the hippopotamus is the largest animal. It should have actually said that the context did not contain enough information. Changing the prompt did not fix this example, and the retriever remained unchanged.
+
+- **Incorrect and irrelevant detail:** For a question about how emperor penguins care for their eggs, the original answer responded about feeding the chick and changed a detail from male to female. I updated the prompt to ask the model to answer the specific question and keep details in its answers. In the changed run, it correctly described the male penguin's actions. This was an improvement for just one example.
+
+- **LLM judge errors:** Qwen (the LLM judge) sometimes marked claims as unsupported even when they were explicitly present in the retrieved context. For example, it said the context did not mention polar bears eating walruses, even though it did. Thus, the faithfulness scores are raw judge estimates.
+
+- **Limitations and next steps:** The test set contains only 10 questions, most of which mention the animal directly. The hit-rate checks whether the expected *document* was retrieved, not whether the exact chunk contains the answer. More varied questions can be added. Irrelevant sections (like references) can be removed. More complex models can be used as judges, and possibly some human-judged evaluations can be compared with LLM judges too.
