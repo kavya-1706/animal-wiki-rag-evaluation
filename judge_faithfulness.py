@@ -1,10 +1,11 @@
+# llm judge
+
 import csv
 import json
 import ollama
 
-INPUT_FILE = "faithfulness_review_promptchanged.csv"
-OUTPUT_FILE = "faithfulness_judged_qwen_promptchanged.csv"
-
+INPUT_FILE ="faithfulness_review_promptchanged.csv"
+OUTPUT_FILE ="faithfulness_judged_qwen_promptchanged.csv"
 
 def judge_answer(question, answer, context):
     prompt = f"""
@@ -38,7 +39,7 @@ Answer:
 {answer}
 """
 
-    response = ollama.chat(
+    response=ollama.chat(
       model="qwen2.5:7b",
         messages=[{"role": "user", "content": prompt}],
         format="json",
@@ -48,10 +49,10 @@ Answer:
     return json.loads(response["message"]["content"])
 
 
-with open(INPUT_FILE, "r", encoding="utf-8-sig", newline="") as file:
-    rows = list(csv.DictReader(file))
+with open(INPUT_FILE,"r", encoding="utf-8-sig", newline="") as file:
+    rows=list(csv.DictReader(file))
 
-judged_rows = []
+judged_rows=[]
 
 for row in rows:
     print(f"Judging: {row['question']}")
@@ -65,7 +66,7 @@ for row in rows:
 
         claims = result["claims"]
 
-        # Check that the judge returned the expected structure
+        # check that the judge returned the expected structure
         if not isinstance(claims, list):
             raise ValueError("'claims' is not a list")
 
@@ -102,7 +103,7 @@ with open(OUTPUT_FILE, "w", encoding="utf-8-sig", newline="") as file:
     writer.writeheader()
     writer.writerows(judged_rows)
 
-# Average only rows that received a score
+# average only the rows that received a score
 scores = [
     row["faithfulness_score"]
     for row in judged_rows

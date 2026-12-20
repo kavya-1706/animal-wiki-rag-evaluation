@@ -1,21 +1,19 @@
+# faithfulness
 import csv
 import json
-
 from rag import answer_question
 
-# Load your existing test questions
+# load  test questions
 with open("test_questions.json", "r", encoding="utf-8") as file:
     test_questions = json.load(file)
 
-results = []
-
+results=[]
 for item in test_questions:
     question = item["question"]
     print(f"Evaluating: {question}")
 
-    # This is the same function used by your RAG system
-    answer, chunks, metadata = answer_question(question)
-
+    # same function used in  rag.py
+    answer, chunks, metadata=answer_question(question)
     results.append({
         "question": question,
         "answer": answer,
@@ -28,7 +26,7 @@ for item in test_questions:
         "notes": ""
     })
 
-# Save results for manual review
+# save results 
 with open("faithfulness_review_promptchanged.csv", "w", newline="", encoding="utf-8-sig") as file:
     writer = csv.DictWriter(file, fieldnames=results[0].keys())
     writer.writeheader()

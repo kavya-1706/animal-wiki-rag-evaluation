@@ -1,23 +1,20 @@
 import chromadb
 from sentence_transformers import SentenceTransformer
 
-# Load the same model used to create the database
-model = SentenceTransformer("all-MiniLM-L6-v2")
+# embedding model
+model=SentenceTransformer("all-MiniLM-L6-v2")
 
-# Open the existing database
-client = chromadb.PersistentClient(path="chroma_db")
-collection = client.get_collection(name="animal_chunks")
+# open the existing database with vectors
+client=chromadb.PersistentClient(path="chroma_db")
+collection =client.get_collection(name="animal_chunks")
 
-question = "What do polar bears eat?"
+question ="What do polar bears eat?"
 
-# Convert the question into an embedding
-question_embedding = model.encode([question]).tolist()
+# convert the question into an embedding
+question_embedding=model.encode([question]).tolist()
 
-# Find the 3 most similar chunks
-results = collection.query(
-    query_embeddings=question_embedding,
-    n_results=3
-)
+# find the 3 most similar chunks
+results=collection.query(query_embeddings=question_embedding, n_results=3)
 
 print(f"Question: {question}\n")
 

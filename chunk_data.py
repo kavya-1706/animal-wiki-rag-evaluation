@@ -1,19 +1,20 @@
 import json
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-# Load the 25 Wikipedia documents
+# load the 25  documents
 with open("wiki_animals.json", "r", encoding="utf-8") as file:
     docs = json.load(file)
 
-# Split text into chunks of up to 1,000 characters,
-# with some overlap between consecutive chunks.
+# split text into chunks of up to 1000 characters per chunk
+# with 200 character overlap between consecutive chunks
 splitter = RecursiveCharacterTextSplitter(
     chunk_size=1000,
     chunk_overlap=200
 )
 
-chunks = []
-
+chunks=[]
+# for each article it splits the text 
+# and builds one dictionary per chunk
 for doc in docs:
     texts = splitter.split_text(doc["text"])
 
