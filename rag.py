@@ -28,7 +28,12 @@ def answer_question(question):
 
     # 4. Send the question and context to the LLM
     prompt = f"""Answer the question using only the context below.
-If the context does not contain enough information, say "I don't know".
+
+- Answer the specific question directly.
+- Do not change or assume details such as names, numbers, or male/female.
+- Preserve qualifications such as "rarely" or "occasionally".
+- If the context does not contain enough information, say "I don't know".
+- Do not use outside knowledge.
 
 Context:
 {context}
